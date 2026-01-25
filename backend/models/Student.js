@@ -8,10 +8,11 @@ const studentSchema = new mongoose.Schema({
     coordinates: { type: [Number], default: undefined } // [lng, lat]
   },
   // array of booked appointments (embedded minimal info)
+  // Note: Either doctorId or nurseId must be present (validated in application code)
   appointments: [{
     appointmentId: { type: String, default: undefined }, // Link to appointment slot
-    doctorId: { type: String, required: true },
-    nurseId: { type: String, default: undefined }, // Support for nurse appointments
+    doctorId: { type: String, required: false }, // Optional - either doctorId or nurseId must be present
+    nurseId: { type: String, required: false }, // Optional - either doctorId or nurseId must be present
     start: { type: Date, required: true },
     end: { type: Date },
     location: {

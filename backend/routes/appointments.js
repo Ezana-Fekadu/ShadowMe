@@ -9,10 +9,26 @@ const requireRole = require('../middleware/requireRole')
 // Create a new appointment opening (Doctor only)
 router.post('/doctor/:doctorId/openings', auth, requireRole('doctor'), async (req, res) => {
   try {
-    // In a real app, you'd verify req.user is the doctor; here we assume role is checked elsewhere
     const { doctorId } = req.params
-  const { start, end, location, address } = req.body
+    // Verify ownership: doctorId must match authenticated user's profileId
+    if (req.user.profileId !== doctorId) {
+      return res.status(403).json({ error: 'Forbidden: You can only create openings for your own profile' })
+    }
+    const { start, end, location, address } = req.body
     if (!start) return res.status(400).json({ error: 'start is required' })
+    
+    // Date validation: start must be in the future
+    const startDate = new Date(start)
+    if (isNaN(startDate.getTime())) return res.status(400).json({ error: 'Invalid start date' })
+    if (startDate <= new Date()) return res.status(400).json({ error: 'Start date must be in the future' })
+    
+    // Date validation: end must be after start if provided
+    if (end) {
+      const endDate = new Date(end)
+      if (isNaN(endDate.getTime())) return res.status(400).json({ error: 'Invalid end date' })
+      if (endDate <= startDate) return res.status(400).json({ error: 'End date must be after start date' })
+    }
+    
     // validate optional location object
     if (location) {
       if (!location.coordinates || !Array.isArray(location.coordinates) || location.coordinates.length !== 2) {
@@ -127,25 +143,28 @@ router.get('/nearby', auth, async (req, res) => {
   }
 })
 
-// Student books an opening
-router.post('/book/:doctorId', auth, requireRole('student'), async (req, res) => {
+// Student books an opening (doctor or nurse)
+router.post('/book/:providerId', auth, requireRole('student'), async (req, res) => {
   try {
-  const { doctorId } = req.params
-  const { start } = req.body
-  let { studentId } = req.body
-  // If studentId not provided, try to derive from authenticated user's profileId
-  if (!studentId && req.user && req.user.profileId) studentId = req.user.profileId
-  if (!studentId) return res.status(400).json({ error: 'studentId required' })
+    const { providerId } = req.params
+    const { providerType = 'doctor', start } = req.body  // providerType: 'doctor' or 'nurse'
+    let { studentId } = req.body
+    // If studentId not provided, try to derive from authenticated user's profileId
+    if (!studentId && req.user && req.user.profileId) studentId = req.user.profileId
+    if (!studentId) return res.status(400).json({ error: 'studentId required' })
+    if (!['doctor', 'nurse'].includes(providerType)) return res.status(400).json({ error: 'providerType must be doctor or nurse' })
+    
     // validate student exists
     if ((process.env.NODE_ENV || 'development') !== 'production') {
-      console.log('Booking request for doctorId=', doctorId, 'studentId=', studentId, 'authUser=', req.user && req.user.id)
+      console.log('Booking request for providerId=', providerId, 'providerType=', providerType, 'studentId=', studentId, 'authUser=', req.user && req.user.id)
     }
     const studentRecord = await Student.findOne({ id: studentId })
     if (!studentRecord) return res.status(404).json({ error: 'Student not found' })
     
-    // Atomic update: find doctor with matching unbooked appointment and set it booked atomically
+    // Atomic update: find provider with matching unbooked appointment and set it booked atomically
     // This prevents race conditions where two students try to book the same slot
-    const query = { id: doctorId }
+    const ProviderModel = providerType === 'doctor' ? Doctor : Nurse
+    const query = { id: providerId }
     if (req.body.appointmentId) {
       query['appointments.appointmentId'] = req.body.appointmentId
       query['appointments.isBooked'] = false
@@ -162,7 +181,7 @@ router.post('/book/:doctorId', auth, requireRole('student'), async (req, res) =>
       }
     }
     
-    const updated = await Doctor.findOneAndUpdate(query, update, { new: true }).lean().exec()
+    const updated = await ProviderModel.findOneAndUpdate(query, update, { new: true }).lean().exec()
     if (!updated) return res.status(404).json({ error: 'Opening not found or already booked' })
     
     // Find the slot that was just booked
@@ -180,18 +199,26 @@ router.post('/book/:doctorId', auth, requireRole('student'), async (req, res) =>
     if (student) {
       const studAppt = { 
         appointmentId: slot.appointmentId,  // Include appointmentId for proper tracking
-        doctorId: doc.id, 
         start: slot.start, 
         end: slot.end 
       }
+      if (providerType === 'doctor') {
+        studAppt.doctorId = updated.id
+      } else {
+        studAppt.nurseId = updated.id
+      }
+      // Validate: either doctorId or nurseId must be present
+      if (!studAppt.doctorId && !studAppt.nurseId) {
+        return res.status(400).json({ error: 'Invalid appointment: missing provider ID' })
+      }
       if (slot.location) studAppt.location = slot.location
-      // prefer slot-specific address, otherwise use doctor's clinic address
-      studAppt.address = slot.address || doc.address || undefined
+      // prefer slot-specific address, otherwise use provider's clinic address
+      studAppt.address = slot.address || updated.address || undefined
       student.appointments.push(studAppt)
       await student.save()
     }
 
-    res.json({ ok: true, slot })
+    res.json({ ok: true, slot, providerType })
   } catch (err) {
     console.error('Book error', err)
     res.status(500).json({ error: 'Failed to book opening' })

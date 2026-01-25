@@ -40,7 +40,7 @@ export default function StudentNearby() {
     }
   }
 
-  async function bookSlot(doctorId, appointment) {
+  async function bookSlot(providerId, appointment, providerType = 'doctor') {
     try {
       let userRaw = localStorage.getItem('sm_user')
       // If sm_user missing or stale, try to fetch current user from server
@@ -61,8 +61,8 @@ export default function StudentNearby() {
       if (!userRaw) return alert('Missing user')
       const user = JSON.parse(userRaw)
       const studentId = user.profileId
-      const payload = appointment.appointmentId ? { appointmentId: appointment.appointmentId, studentId } : { start: appointment.start, studentId }
-      const res = await api(`/api/appointments/book/${doctorId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+      const payload = appointment.appointmentId ? { appointmentId: appointment.appointmentId, studentId, providerType } : { start: appointment.start, studentId, providerType }
+      const res = await api(`/api/appointments/book/${providerId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       if (!res.ok) {
         const e = await res.json().catch(() => ({}))
         throw new Error(e.error || 'Failed to book')
