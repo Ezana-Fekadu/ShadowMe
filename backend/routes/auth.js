@@ -31,6 +31,15 @@ const loginSchema = z.object({
 });
 
 const JWT_SECRET = process.env.JWT_SECRET || 'replace_this_with_a_secure_random_string'
+
+// Validate JWT_SECRET on module load
+if (process.env.NODE_ENV === 'production' && JWT_SECRET === 'replace_this_with_a_secure_random_string') {
+  console.error('ERROR: JWT_SECRET must be set to a secure random string in production!')
+  process.exit(1)
+} else if (JWT_SECRET === 'replace_this_with_a_secure_random_string') {
+  console.warn('WARNING: Using default JWT_SECRET. Set JWT_SECRET environment variable for production!')
+}
+
 // access token lifetime (short)
 const ACCESS_TOKEN_EXPIRES_IN = process.env.ACCESS_TOKEN_EXPIRES_IN || '15m'
 // refresh token lifetime in ms (16 hours = 16*60*60*1000 = 57600000)
@@ -250,6 +259,10 @@ router.get('/me', require('../middleware/auth'), async (req, res) => {
         const Doctor = require('../models/Doctor')
         const d = await Doctor.findOne({ id: user.profileId }).lean().exec()
         if (d) out.profile = { clinicName: d.clinicName, address: d.address, location: d.location }
+      } else if (user.role === 'nurse') {
+        const Nurse = require('../models/Nurse')
+        const n = await Nurse.findOne({ id: user.profileId }).lean().exec()
+        if (n) out.profile = { clinicName: n.clinicName, address: n.address, location: n.location }
       }
     }
     // Debug: log the shaped user object we are about to return so frontend data issues can be traced

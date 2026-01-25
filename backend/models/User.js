@@ -6,8 +6,8 @@ const userSchema = new mongoose.Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },
   fullName: { type: String, required: true },
-  // role: 'doctor' | 'student' | 'admin'
-  role: { type: String, enum: ['doctor', 'student', 'admin'], default: 'student' },
+  // role: 'doctor' | 'student' | 'admin' | 'nurse'
+  role: { type: String, enum: ['doctor', 'student', 'admin', 'nurse'], default: 'student' },
   // optional reference to profile document
   profileId: { type: String, default: null, index: true },
   bio: { type: String, default: '' },

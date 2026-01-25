@@ -5,7 +5,6 @@ module.exports = function requireRole(...allowed) {
     try {
       if (!req.user || !req.user.id) return res.status(401).json({ error: 'Missing auth' })
       const user = await User.findOne({ id: req.user.id }).lean().exec()
-  console.log('requireRole: checking user', req.user.id, 'dbRecord=', user)
       if (!user) return res.status(401).json({ error: 'User not found' })
       // If role is missing in DB, try to use role from JWT (req.user.role) if present and allowed.
       if (!user.role) {
@@ -14,7 +13,9 @@ module.exports = function requireRole(...allowed) {
           try {
             await User.updateOne({ id: user.id }, { $set: { role: req.user.role } }).exec()
             user.role = req.user.role
-            console.log('requireRole: persisted role from token', user.id, user.role)
+            if ((process.env.NODE_ENV || 'development') !== 'production') {
+              console.log('requireRole: persisted role from token', user.id, user.role)
+            }
           } catch (e) {
             console.warn('requireRole: failed to persist token role for', user.id, e.message || e)
             // fall through to assign default below if persistence fails
@@ -24,7 +25,9 @@ module.exports = function requireRole(...allowed) {
           try {
             await User.updateOne({ id: user.id }, { $set: { role: 'student' } }).exec()
             user.role = 'student'
-            console.log('requireRole: assigned default role=student to user', user.id)
+            if ((process.env.NODE_ENV || 'development') !== 'production') {
+              console.log('requireRole: assigned default role=student to user', user.id)
+            }
           } catch (e) {
             console.warn('requireRole: failed to persist default role for', user.id, e.message || e)
           }

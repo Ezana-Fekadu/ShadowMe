@@ -84,6 +84,14 @@ try {
   console.warn('doctors routes not present', e.message)
 }
 
+// Mount nurses routes (nurse profile management)
+try {
+  const nursesRoutes = require('./routes/nurses')
+  app.use('/api/nurses', nursesRoutes)
+} catch (e) {
+  console.warn('nurses routes not present', e.message)
+}
+
 // Mount dev-only utilities (seed token)
 try {
   const devRoutes = require('./routes/dev')

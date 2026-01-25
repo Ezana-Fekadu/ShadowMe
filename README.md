@@ -100,7 +100,7 @@ This section lists the user-visible and developer features implemented during th
 
 - View and cancel your appointments:
 	- The student's dashboard shows `StudentProfile` which fetches `/api/auth/me` and `/api/appointments/student`.
-	- Cancel: the UI calls `DELETE /api/appointments/book/:doctorId` with `{ appointmentId }` or `{ start }`. The backend unbooks the doctor slot and removes the appointment from the student's appointments array.
+	- Cancel: the UI calls `DELETE /api/appointments/book/:providerId` with `{ appointmentId }` or `{ start }`, and `providerType` ('doctor' or 'nurse'). The backend unbooks the provider slot and removes the appointment from the student's appointments array.
 	- Addresses: appointments render a human-readable `address` when available, otherwise fall back to `location` coordinates with links to Google Maps/OpenStreetMap.
 
 ### 2) Doctor flows
@@ -113,6 +113,17 @@ This section lists the user-visible and developer features implemented during th
 	- Doctor endpoints return appointment lists with `address` (appointment.address || doctor's clinic address) and `bookedByName` when available (resolved from the `User` record linked to a student profile).
 	- Doctor views use `frontend/src/DoctorOpenings.jsx` and `frontend/src/DoctorBookings.jsx`.
 
+### 2b) Nurse flows
+
+- Create appointment openings:
+	- Nurses create openings via `POST /api/appointments/nurse/:nurseId/openings` with `start`, optional `end`, optional `location` (GeoJSON coordinates), and optional `address`.
+	- Openings store `location` (Point) and optional `address` on the appointment subdocument.
+	- Nurses have the same functionality as doctors for managing appointments.
+
+- View bookings and mark completed:
+	- Nurse endpoints return appointment lists with `address` (appointment.address || nurse's clinic address) and `bookedByName` when available (resolved from the `User` record linked to a student profile).
+	- Nurse views use `frontend/src/NurseOpenings.jsx` and `frontend/src/NurseBookings.jsx`.
+
 ### 3) Authentication & profile
 
 - JWT auth with refresh tokens:
@@ -123,11 +134,6 @@ This section lists the user-visible and developer features implemented during th
 - Student profile name source:
 	- The frontend prefers `/api/auth/me` as the source of truth for `fullName` / profile.name when rendering the student Name.
 	- LocalStorage `sm_user` is used as a fallback when `/api/auth/me` fails.
-
-### 4) Admin actions
-
-- Promote a user to a doctor (admin-only): `POST /api/admin/promote`.
-	- When `ADMIN_API_KEY` environment variable is set, use `x-admin-key` header to authenticate admin actions; otherwise the endpoint requires an admin JWT.
 
 ### 5) Developer / Debugging tools added
 
@@ -199,9 +205,10 @@ npm test -- --run --coverage
 
 ## Data models (summary)
 
-- `User` stores auth data and links to a profile via `profileId`. `User.fullName` is the canonical display name.
+- `User` stores auth data and links to a profile via `profileId`. `User.fullName` is the canonical display name. Roles: `'doctor'`, `'student'`, `'admin'`, `'nurse'`.
 - `Doctor` stores clinic-level info and an `appointments` array as subdocuments. Appointment subdocuments include `appointmentId`, `start`, `end`, `location` (Point), optional `address`, `isBooked`, `bookedByStudentId`, and `isCompleted`.
-- `Student` stores `address`, `location`, and a small `appointments` array of booked items (doctorId, start, end, optional location/address).
+- `Nurse` stores clinic-level info and an `appointments` array as subdocuments (same structure as Doctor). Appointment subdocuments include `appointmentId`, `start`, `end`, `location` (Point), optional `address`, `isBooked`, `bookedByStudentId`, and `isCompleted`.
+- `Student` stores `address`, `location`, and a small `appointments` array of booked items (appointmentId, doctorId or nurseId, start, end, optional location/address).
 
 ---
 

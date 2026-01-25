@@ -42,6 +42,17 @@ router.get('/seed-token', async (req, res) => {
         } catch (e) {
           console.warn('dev seed: failed to ensure Doctor profile', e && e.message)
         }
+      } else if (payload.role === 'nurse') {
+        try {
+          const Nurse = require('../models/Nurse')
+          const existingN = await Nurse.findOne({ id: payload.profileId }).exec()
+          if (!existingN) {
+            const n = new Nurse({ id: payload.profileId, clinicName: 'Dev Clinic', address: 'Dev Address', nurseName: 'Dev Nurse' })
+            await n.save()
+          }
+        } catch (e) {
+          console.warn('dev seed: failed to ensure Nurse profile', e && e.message)
+        }
       }
     } catch (e) {
       console.warn('dev seed: failed to upsert user', e && e.message)

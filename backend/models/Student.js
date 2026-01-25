@@ -9,13 +9,16 @@ const studentSchema = new mongoose.Schema({
   },
   // array of booked appointments (embedded minimal info)
   appointments: [{
+    appointmentId: { type: String, default: undefined }, // Link to appointment slot
     doctorId: { type: String, required: true },
+    nurseId: { type: String, default: undefined }, // Support for nurse appointments
     start: { type: Date, required: true },
     end: { type: Date },
     location: {
       type: { type: String, enum: ['Point'], default: undefined },
       coordinates: { type: [Number], default: undefined }
-    }
+    },
+    address: { type: String, default: undefined }
   }],
   // optional link to a preferred doctor
   preferredDoctorId: { type: String, default: null }

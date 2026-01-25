@@ -8,7 +8,7 @@ export default function StudentNearby() {
   const [lng, setLng] = useState('-122.4194')
   // radius is kept in kilometers in the UI; default 5 km
   const [radius, setRadius] = useState(5)
-  const [doctors, setDoctors] = useState([])
+  const [providers, setProviders] = useState([])  // Changed from doctors to providers to include both doctors and nurses
   const [loading, setLoading] = useState(false)
 
   // params: either event or an object { lat, lng, radius }
@@ -27,7 +27,7 @@ export default function StudentNearby() {
         throw new Error(err.error || 'Failed to fetch nearby')
       }
       const j = await res.json()
-      setDoctors(j || [])
+      setProviders(j || [])
       // reflect used coords back to state
       if (params && params.lat !== undefined) setLat(String(params.lat))
       if (params && params.lng !== undefined) setLng(String(params.lng))
@@ -98,7 +98,7 @@ export default function StudentNearby() {
 
   return (
     <div>
-      <h3>Find Nearby Doctors</h3>
+      <h3>Find Nearby Providers</h3>
       <StudentSearchControls onSearch={findNearby} initial={{ address: '', lat, lng, radius }} />
       <div style={{ marginBottom: 12 }}>
         <button onClick={useMyLocation}>Use my location</button>
@@ -107,16 +107,20 @@ export default function StudentNearby() {
       {loading && <div>Loading...</div>}
 
       <ul>
-        {doctors.length === 0 && !loading && <li>No doctors found</li>}
-        {doctors.map(d => (
-          <li key={d.id} style={{ marginBottom: 12 }}>
-            <strong>{d.clinicName || d.doctorName || 'Clinic'}</strong> — {d.address}
-            <div>Openings:</div>
-            <StudentAppointmentSelector doctor={d} onBook={async (doctorId, appointment) => {
-              await bookSlot(doctorId, appointment)
-            }} />
-          </li>
-        ))}
+        {providers.length === 0 && !loading && <li>No providers found</li>}
+        {providers.map(p => {
+          const providerName = p.providerName || (p.providerType === 'doctor' ? p.doctorName : p.nurseName) || 'Provider'
+          const providerType = p.providerType || 'doctor'  // Default to doctor for backwards compatibility
+          return (
+            <li key={p.id} style={{ marginBottom: 12 }}>
+              <strong>{p.clinicName || providerName || 'Clinic'}</strong> — {providerType === 'doctor' ? 'Doctor' : 'Nurse'} — {p.address}
+              <div>Openings:</div>
+              <StudentAppointmentSelector doctor={p} onBook={async (providerId, appointment) => {
+                await bookSlot(providerId, appointment, providerType)
+              }} />
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

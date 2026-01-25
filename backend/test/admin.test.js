@@ -68,4 +68,41 @@ describe('Admin API - promote', () => {
     const resWrongKey = await request(app).post('/api/admin/promote').set('x-admin-key', 'wrong_key').send({ userId: badUser.id });
     expect(resWrongKey.statusCode).toBe(403);
   });
+
+  it('should promote a user to nurse using ADMIN_API_KEY', async () => {
+    const nurseEmail = uniqueEmail();
+
+    // create a user
+    const r1 = await request(app).post('/api/auth/register').send({ email: nurseEmail, password, fullName: 'Nurse Target' });
+    expect(r1.statusCode).toBe(200);
+
+    // fetch user id from DB
+    const User = mongoose.model('User');
+    const user = await User.findOne({ email: nurseEmail }).lean().exec();
+    expect(user).toBeDefined();
+
+    // call promote-nurse endpoint using ADMIN_API_KEY
+    process.env.ADMIN_API_KEY = 'test_admin_key_123'
+    const promoteRes = await request(app)
+      .post('/api/admin/promote-nurse')
+      .set('x-admin-key', process.env.ADMIN_API_KEY)
+      .send({ userId: user.id, clinicName: 'Test Nurse Clinic', address: '456 Test St', nurseName: 'Test Nurse' });
+
+    expect(promoteRes.statusCode).toBe(200);
+    expect(promoteRes.body.ok).toBe(true);
+    expect(promoteRes.body.nurseId).toBeDefined();
+    expect(promoteRes.body.token).toBeDefined();
+
+    // verify user role updated
+    const updated = await User.findOne({ id: user.id }).lean().exec();
+    expect(updated.role).toBe('nurse');
+    expect(updated.profileId).toBeDefined();
+
+    // verify nurse profile created
+    const Nurse = mongoose.model('Nurse');
+    const nurse = await Nurse.findOne({ id: updated.profileId }).lean().exec();
+    expect(nurse).toBeDefined();
+    expect(nurse.clinicName).toBe('Test Nurse Clinic');
+    expect(nurse.nurseName).toBe('Test Nurse');
+  });
 });

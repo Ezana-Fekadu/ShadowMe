@@ -42,6 +42,12 @@ export default function NavBar({ onLogout }) {
               if (process.env.NODE_ENV !== 'production' || _force) console.debug('Nav click Doctor - tokenPresent:', !!localStorage.getItem('sm_token'), 'rawSmUser:', localStorage.getItem('sm_user'))
             } catch (e) {}
           }}>Doctor</Link>}
+          {user && user.role === 'nurse' && <Link to="/nurse" onClick={(e) => {
+            try {
+              const _force = (typeof window !== 'undefined' && window.location.search && window.location.search.indexOf('debug=1') !== -1)
+              if (process.env.NODE_ENV !== 'production' || _force) console.debug('Nav click Nurse - tokenPresent:', !!localStorage.getItem('sm_token'), 'rawSmUser:', localStorage.getItem('sm_user'))
+            } catch (e) {}
+          }}>Nurse</Link>}
           {user && user.role === 'student' && <Link to="/student" onClick={(e) => {
             try {
               const _force = (typeof window !== 'undefined' && window.location.search && window.location.search.indexOf('debug=1') !== -1)

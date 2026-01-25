@@ -9,6 +9,7 @@ import Signup from './Signup'
 import Dashboard from './Dashboard'
 import ProtectedRoute from './ProtectedRoute'
 import DoctorDashboard from './DoctorDashboard'
+import NurseDashboard from './NurseDashboard'
 import StudentDashboard from './StudentDashboard'
 import StudentProfile from './StudentProfile'
 import DevDebug from './DevDebug'
@@ -60,6 +61,29 @@ createRoot(document.getElementById('root')).render(
             if (!u) return <Navigate to="/login" />
             if (u.role !== 'doctor') return <Navigate to="/dashboard" />
             return <DoctorDashboard />
+          })()}
+        </ProtectedRoute>} />
+        <Route path="/nurse" element={<ProtectedRoute>
+          {/* client-side role guard: only show nurse dashboard to nurse users */}
+          {(() => {
+            let u = null
+            const raw = localStorage.getItem('sm_user')
+            if (raw) {
+              try { u = JSON.parse(raw) } catch (e) { u = null }
+            }
+            // fallback: decode token payload
+            if (!u) {
+              const token = localStorage.getItem('sm_token')
+              if (token) {
+                try {
+                  const parts = token.split('.')
+                  if (parts.length === 3) u = JSON.parse(atob(parts[1]))
+                } catch (e) { u = null }
+              }
+            }
+            if (!u) return <Navigate to="/login" />
+            if (u.role !== 'nurse') return <Navigate to="/dashboard" />
+            return <NurseDashboard />
           })()}
         </ProtectedRoute>} />
         <Route path="/student" element={<ProtectedRoute>

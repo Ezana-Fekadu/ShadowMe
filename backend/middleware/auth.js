@@ -1,6 +1,14 @@
 const jwt = require('jsonwebtoken')
 const JWT_SECRET = process.env.JWT_SECRET || 'replace_this_with_a_secure_random_string'
 
+// Validate JWT_SECRET on module load
+if (process.env.NODE_ENV === 'production' && JWT_SECRET === 'replace_this_with_a_secure_random_string') {
+  console.error('ERROR: JWT_SECRET must be set to a secure random string in production!')
+  process.exit(1)
+} else if (JWT_SECRET === 'replace_this_with_a_secure_random_string') {
+  console.warn('WARNING: Using default JWT_SECRET. Set JWT_SECRET environment variable for production!')
+}
+
 module.exports = function (req, res, next) {
   const auth = req.headers.authorization
   // debug log
