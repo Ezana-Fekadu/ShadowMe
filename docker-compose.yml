@@ -21,11 +21,15 @@ services:
     container_name: shadowme-backend
     ports:
       - "3000:3000"
+    # Use a committed env template so fresh clones work.
+    # Developers can still create an untracked `backend/.env` locally if desired.
     env_file:
-      - backend/.env
+      - backend/.env.example
     environment:
       NODE_ENV: development
-      MONGODB_URI: mongodb://shadowuser:shadowpass@database:27017/shadowme?authSource=admin
+      # `shadowuser` is created in the `shadowme` database (see database/init/init-mongo.js),
+      # so authSource must be `shadowme` (not `admin`) for authentication to succeed.
+      MONGODB_URI: mongodb://shadowuser:shadowpass@database:27017/shadowme?authSource=shadowme
     depends_on:
       - database
     networks:
@@ -57,8 +61,9 @@ services:
     container_name: shadowme-chat
     ports:
       - "4000:4000"
+    # Share backend env defaults (committed template).
     env_file:
-      - backend/.env
+      - backend/.env.example
     environment:
       NODE_ENV: development
       PORT: 4000
@@ -66,26 +71,6 @@ services:
     restart: unless-stopped
     depends_on:
       - backend
-    networks:
-      - shadowme-network
-
-  nginx:
-    build:
-      context: ./nginx
-      dockerfile: Dockerfile
-    container_name: shadowme-nginx
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx/certs:/etc/nginx/certs:rw
-    environment:
-      NODE_ENV: production
-    restart: unless-stopped
-    depends_on:
-      - frontend
-      - backend
-      - chat
     networks:
       - shadowme-network
 

@@ -1,9 +1,0 @@
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJlMzgwNWFkMC0xMWQzLTRhZjgtYmUyNi04MzRlYWUzYWVkOTgiLCJlbWFpbCI6ImRvY3RvckBlbWFpbC5jb20iLCJyb2xlIjoiZG9jdG9yIiwicHJvZmlsZUlkIjoiZmUzYjdiZTMtYzRmNS00ODJiLWI2NDctM2E0MDBiM2MzMjU5IiwiaWF0IjoxNzY5NjM0NjQzLCJleHAiOjE3NzIyMjY2NDN9.Vq1omla0Khslq0L6dz_yK_l0JCJ4mbRU6HJNr6OySdE",
-  "user": {
-    "id": "e3805ad0-11d3-4af8-be26-834eae3aed98",
-    "email": "doctor@email.com",
-    "role": "doctor",
-    "profileId": "fe3b7be3-c4f5-482b-b647-3a400b3c3259"
-  }
-}
