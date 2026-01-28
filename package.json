@@ -1,0 +1,18 @@
+{
+  "name": "shadowme",
+  "private": true,
+  "description": "ShadowMe monorepo root (frontend/backend/chatserver).",
+  "scripts": {
+    "start": "npm run frontend:start",
+    "dev": "npm run frontend:dev",
+    "frontend:start": "npm --prefix frontend run start",
+    "frontend:dev": "npm --prefix frontend run dev",
+    "frontend:test": "npm --prefix frontend run test",
+    "backend:start": "npm --prefix backend run start",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:test": "npm --prefix backend run test",
+    "chat:start": "npm --prefix chatserver run start",
+    "docker:up": "docker compose up",
+    "docker:down": "docker compose down"
+  }
+}

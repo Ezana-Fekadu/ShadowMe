@@ -8,8 +8,15 @@ module.exports = {
     coverage: {
       provider: 'c8',
       reporter: ['lcov', 'text']
-    }
-    ,
-    exclude: ['cypress/**']
+    },
+    exclude: [
+      'cypress/**',
+      'node_modules/**',
+      '**/node_modules/**'
+    ],
+    include: [
+      'src/**/*.{test,spec}.{js,jsx,ts,tsx}',
+      'src/__tests__/**/*.{js,jsx,ts,tsx}'
+    ]
   }
 }
