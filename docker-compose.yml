@@ -1,4 +1,19 @@
 services:
+  database:
+    build:
+      context: ./database
+      dockerfile: Dockerfile
+    container_name: shadowme-database
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      MONGO_INITDB_DATABASE: shadowme
+    networks:
+      - shadowme-network
+    restart: unless-stopped
+
   backend:
     build:
       context: ./backend
@@ -10,6 +25,9 @@ services:
       - backend/.env
     environment:
       NODE_ENV: development
+      MONGODB_URI: mongodb://shadowuser:shadowpass@database:27017/shadowme?authSource=admin
+    depends_on:
+      - database
     networks:
       - shadowme-network
 
@@ -76,4 +94,6 @@ networks:
 
 volumes:
   frontend_node_modules:
+    driver: local
+  mongodb_data:
     driver: local
